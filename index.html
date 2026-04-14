@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sach4 Enterprise | V3.0 Ultra Cloud OS</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+
+        :root {
+            --primary: #3b82f6;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            background: linear-gradient(rgba(255,255,255,0.3), rgba(255,255,255,0.3)), 
+                        url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2000');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* LOADING SYSTEM */
+        #loader {
+            position: fixed; inset: 0; background: #0f172a;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 9999; transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid rgba(59, 130, 246, 0.2);
+            border-top-color: #3b82f6; border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* TOASTS */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 5000; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            background: white; padding: 1rem 1.5rem; border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); display: flex; align-items: center;
+            gap: 12px; font-weight: 700; font-size: 0.85rem; border-left: 5px solid var(--primary);
+            transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast.active { transform: translateX(0); }
+
+        .glass-panel {
+            background: var(--glass); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.8); box-shadow: 0 10px 40px -10px rgba(0,0,0,0.1); border-radius: 2rem;
+        }
+
+        .nav-btn.active { background: white; color: var(--primary); box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+
+        .modal {
+            display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(12px); z-index: 1000; align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+
+        /* Login Input Focus */
+        .login-input:focus { border-color: #3b82f6; background-color: white; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner mb-4"></div>
+        <h1 class="text-white font-black tracking-widest text-xl">SACH4 ULTRA</h1>
+        <p class="text-blue-500 text-[10px] font-bold mt-2 tracking-widest uppercase">Initializing Secure Terminal...</p>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div id="login-overlay" class="fixed inset-0 z-[2000] flex items-center justify-center bg-slate-900/60 backdrop-blur-3xl">
+        <div class="glass-panel p-8 max-w-sm w-full bg-white/80 border border-white">
+            <div id="login-icon-box" class="w-20 h-20 bg-slate-900 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl transition-all duration-500">
+                <i id="user-icon" class="fa-solid fa-user-shield text-3xl text-white"></i>
+            </div>
+            
+            <h1 class="text-2xl font-black text-center mb-2 text-slate-900 tracking-tight">Access Terminal</h1>
+            <p class="text-center text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-8">Sach4 Enterprise Cloud</p>
+            
+            <div class="space-y-4">
+                <div class="relative">
+                    <i class="fa-solid fa-user absolute left-4 top-4 text-slate-400"></i>
+                    <select id="username" onchange="updateLoginIcon()" class="login-input w-full p-4 pl-12 bg-white/50 rounded-2xl outline-none border border-transparent font-bold text-slate-700 appearance-none transition-all">
+                        <option value="" disabled selected>Select Identity</option>
+                        <option value="bethwel">Bethwel</option>
+                        <option value="brian">Brian</option>
+                        <option value="elphas">Elphas</option>
+                        <option value="florence">Florence</option>
+                    </select>
+                </div>
+
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-4 top-4 text-slate-400"></i>
+                    <input type="password" id="password" placeholder="Secure Pin" class="login-input w-full p-4 pl-12 bg-white/50 rounded-2xl outline-none border border-transparent text-center text-xl font-bold tracking-widest transition-all">
+                </div>
+
+                <button onclick="handleLogin()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-black text-sm hover:bg-blue-700 hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-blue-200">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i> AUTHORIZE
+                </button>
+            </div>
+            
+            <p class="text-center mt-6 text-[9px] font-black text-slate-400 uppercase tracking-tighter">Encrypted Connection Active</p>
+        </div>
+    </div>
+
+    <div id="main-dashboard" class="hidden max-w-7xl mx-auto p-4 lg:p-10">
+        <header class="flex flex-col lg:flex-row justify-between items-center mb-10 gap-6">
+            <div>
+                <h1 class="text-4xl font-black text-slate-900">SACH4 <span class="text-blue-600">ULTRA</span></h1>
+                <div id="userDisplay" class="text-[10px] font-black text-blue-600 mt-2 tracking-widest bg-blue-50 px-3 py-1 rounded-full inline-block"></div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="exportToCSV()" class="glass-panel px-6 py-4 text-xs font-black text-slate-600 hover:bg-slate-900 hover:text-white transition-all">
+                    <i class="fa-solid fa-file-csv mr-2 text-emerald-500"></i> EXPORT
+                </button>
+                <button onclick="logout()" class="glass-panel p-4 text-red-500 hover:bg-red-50"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <div class="glass-panel p-8 border-l-8 border-blue-500">
+                <p class="text-slate-400 text-[10px] font-bold uppercase mb-1"><i class="fa-solid fa-warehouse mr-1"></i> Stock Value</p>
+                <h2 id="dashStockVal" class="text-2xl font-black text-blue-600">KSh 0</h2>
+            </div>
+            <div class="glass-panel p-8 border-l-8 border-emerald-500">
+                <p class="text-slate-400 text-[10px] font-bold uppercase mb-1"><i class="fa-solid fa-wallet mr-1"></i> Revenue</p>
+                <h2 id="dashCashVal" class="text-2xl font-black text-emerald-600">KSh 0</h2>
+            </div>
+            <div class="glass-panel p-8 border-l-8 border-red-500">
+                <p class="text-slate-400 text-[10px] font-bold uppercase mb-1"><i class="fa-solid fa-receipt mr-1"></i> Expenses</p>
+                <h2 id="dashExpenseVal" class="text-2xl font-black text-red-500">KSh 0</h2>
+            </div>
+            <div class="glass-panel p-8 bg-slate-900 text-white">
+                <p class="text-slate-400 text-[10px] font-bold uppercase mb-1"><i class="fa-solid fa-chart-line mr-1"></i> Net Profit</p>
+                <h2 id="dashProfitVal" class="text-2xl font-black text-blue-400">KSh 0</h2>
+            </div>
+        </div>
+
+        <div class="glass-panel p-4 mb-8 flex flex-col lg:flex-row items-center justify-between gap-6">
+            <nav class="flex p-1.5 bg-slate-200/50 rounded-2xl w-full lg:w-auto overflow-x-auto">
+                <button onclick="switchTab('stock')" id="tab-stock-btn" class="nav-btn active px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest"><i class="fa-solid fa-cubes mr-2"></i>Stock</button>
+                <button onclick="switchTab('sales')" id="tab-sales-btn" class="nav-btn px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-500"><i class="fa-solid fa-cart-flatbed mr-2"></i>Sales</button>
+                <button onclick="switchTab('search')" id="tab-search-btn" class="nav-btn px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-500"><i class="fa-solid fa-magnifying-glass mr-2"></i>Search</button>
+                <button onclick="switchTab('expenses')" id="tab-expenses-btn" class="nav-btn px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest text-slate-500"><i class="fa-solid fa-file-invoice-dollar mr-2"></i>Expenses</button>
+            </nav>
+            <div class="flex gap-4">
+                <button onclick="toggleModal('stockModal')" class="bg-slate-900 text-white px-6 py-4 rounded-xl font-black text-[10px]"><i class="fa-solid fa-plus mr-2"></i>ADD STOCK</button>
+                <button onclick="toggleModal('saleModal')" class="bg-blue-600 text-white px-8 py-4 rounded-xl font-black text-[10px] shadow-lg shadow-blue-200"><i class="fa-solid fa-bolt mr-2"></i>NEW SALE</button>
+            </div>
+        </div>
+
+        <div id="content-stock" class="tab-content">
+            <div class="glass-panel overflow-hidden border border-white">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50/50 text-[10px] font-black text-slate-400 uppercase border-b">
+                        <tr><th class="p-6">Product</th><th class="p-6 text-center">Qty</th><th class="p-6 text-right">Potential Profit</th><th class="p-6 text-center">Action</th></tr>
+                    </thead>
+                    <tbody id="stockTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="content-sales" class="tab-content hidden">
+            <div class="glass-panel overflow-hidden border border-white">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50/50 text-[10px] font-black text-slate-400 uppercase border-b">
+                        <tr><th class="p-6">Time</th><th class="p-6">Item</th><th class="p-6 text-center">Method</th><th class="p-6 text-right">Profit</th></tr>
+                    </thead>
+                    <tbody id="salesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="content-search" class="tab-content hidden">
+            <div class="glass-panel p-6 mb-6">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-5 top-5 text-slate-400"></i>
+                    <input type="text" id="globalSearchInput" onkeyup="handleGlobalSearch()" placeholder="Search transactions, products, or dates..." class="w-full p-4 pl-14 bg-slate-50 rounded-2xl outline-none font-bold border-2 border-transparent focus:border-blue-500 transition-all">
+                </div>
+            </div>
+            <div class="glass-panel overflow-hidden"><table class="w-full text-left"><tbody id="searchTableBody"></tbody></table></div>
+        </div>
+
+        <div id="content-expenses" class="tab-content hidden">
+            <div class="glass-panel overflow-hidden border border-white">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50/50 text-[10px] font-black text-slate-400 uppercase border-b">
+                        <tr><th class="p-6">Category</th><th class="p-6 text-right">Amount</th><th class="p-6 text-center">Action</th></tr>
+                    </thead>
+                    <tbody id="expenseTableBody"></tbody>
+                </table>
+                <div class="p-6 bg-slate-50 flex justify-end">
+                    <button onclick="toggleModal('expenseModal')" class="bg-red-500 text-white px-6 py-2 rounded-lg font-black text-[10px]">ADD EXPENSE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="stockModal" class="modal"><div class="glass-panel p-8 w-full max-w-md bg-white">
+        <h2 class="text-xl font-black mb-6">New Inventory Item</h2>
+        <div class="space-y-4">
+            <input type="text" id="stName" placeholder="Item Name" class="w-full p-4 bg-slate-50 rounded-xl outline-none border focus:border-blue-500">
+            <div class="grid grid-cols-2 gap-4">
+                <input type="number" id="stBP" placeholder="Buying Price" class="w-full p-4 bg-slate-50 rounded-xl outline-none border focus:border-blue-500">
+                <input type="number" id="stSP" placeholder="Selling Price" class="w-full p-4 bg-slate-50 rounded-xl outline-none border focus:border-blue-500">
+            </div>
+            <input type="number" id="stQty" placeholder="Quantity" class="w-full p-4 bg-slate-50 rounded-xl outline-none border focus:border-blue-500">
+            <button onclick="saveStock()" class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold">COMMIT TO STOCK</button>
+            <button onclick="toggleModal('stockModal')" class="w-full text-slate-400 font-bold text-xs uppercase">Cancel</button>
+        </div>
+    </div></div>
+
+    <div id="expenseModal" class="modal"><div class="glass-panel p-8 w-full max-w-md bg-white">
+        <h2 class="text-xl font-black mb-6 text-red-500">Record Expense</h2>
+        <div class="space-y-4">
+            <select id="exCat" class="w-full p-4 bg-slate-50 rounded-xl outline-none border"><option>Rent/Bills</option><option>Transport</option><option>Salaries</option><option>Supplies</option></select>
+            <input type="text" id="exDesc" placeholder="Description" class="w-full p-4 bg-slate-50 rounded-xl outline-none border">
+            <input type="number" id="exAmt" placeholder="Amount (KSh)" class="w-full p-4 bg-slate-50 rounded-xl outline-none border font-bold text-red-600">
+            <button onclick="saveExpense()" class="w-full bg-red-500 text-white py-4 rounded-xl font-bold">SAVE EXPENSE</button>
+            <button onclick="toggleModal('expenseModal')" class="w-full text-slate-400 font-bold text-xs">CANCEL</button>
+        </div>
+    </div></div>
+
+    <div id="saleModal" class="modal"><div class="glass-panel p-8 w-full max-w-4xl bg-white flex flex-col lg:flex-row gap-8">
+        <div class="flex-1">
+            <h2 class="text-xl font-black mb-4">POS Terminal</h2>
+            <div class="space-y-4">
+                <select id="saleItem" class="w-full p-4 bg-slate-50 rounded-xl font-bold border"></select>
+                <input type="number" id="saleQty" placeholder="Quantity" class="w-full p-4 bg-slate-50 rounded-xl font-bold border">
+                <button onclick="addToCart()" class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold">+ ADD TO CART</button>
+                <div class="flex gap-2 p-1 bg-slate-100 rounded-xl mt-4">
+                    <button onclick="setMethod('Cash')" id="btnCash" class="flex-1 py-3 rounded-lg font-black text-[10px] bg-blue-600 text-white">CASH</button>
+                    <button onclick="setMethod('M-Pesa')" id="btnMpesa" class="flex-1 py-3 rounded-lg font-black text-[10px] text-slate-500">M-PESA</button>
+                </div>
+            </div>
+        </div>
+        <div class="flex-1 border-l pl-8 flex flex-col">
+            <h2 class="text-xl font-black mb-4 text-blue-600">Total: <span id="cartTotalDisplay">KSh 0</span></h2>
+            <div id="cartItemsList" class="flex-1 overflow-y-auto space-y-2 mb-6 min-h-[150px]"></div>
+            <button onclick="finalizeSale()" class="w-full bg-emerald-500 text-white py-6 rounded-2xl font-black shadow-lg">FINALIZE SALE</button>
+            <button onclick="toggleModal('saleModal')" class="mt-4 text-slate-400 font-bold text-xs uppercase">Cancel</button>
+        </div>
+    </div></div>
+
+    <script>
+        const USERS = { "bethwel": "2008", "brian": "2005", "elphas": "0722", "florence": "0729" };
+        let stock = JSON.parse(localStorage.getItem('sach4_stock')) || [];
+        let sales = JSON.parse(localStorage.getItem('sach4_sales')) || [];
+        let expenses = JSON.parse(localStorage.getItem('sach4_expenses')) || [];
+        let cart = [], currentMethod = 'Cash';
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i> <span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('active'), 10);
+            setTimeout(() => { toast.classList.remove('active'); setTimeout(() => toast.remove(), 400); }, 3000);
+        }
+
+        window.addEventListener('load', () => setTimeout(() => {
+            const l = document.getElementById('loader');
+            l.style.opacity = '0'; setTimeout(() => l.style.visibility = 'hidden', 800);
+        }, 1200));
+
+        // UI: Update icon based on selected user
+        function updateLoginIcon() {
+            const user = document.getElementById('username').value;
+            const icon = document.getElementById('user-icon');
+            const box = document.getElementById('login-icon-box');
+            
+            box.className = "w-20 h-20 bg-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl transition-all duration-500 rotate-12";
+            icon.className = "fa-solid fa-user-check text-3xl text-white -rotate-12";
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value.trim();
+            
+            if (!user) { showToast("Please select a user", "error"); return; }
+            
+            if (USERS[user] === pass) {
+                sessionStorage.setItem('sach4_user', user);
+                showToast(`Welcome back, ${user.toUpperCase()}`);
+                init();
+            } else {
+                showToast("Access Denied: Invalid Pin", "error");
+            }
+        }
+
+        function init() {
+            if (!sessionStorage.getItem('sach4_user')) return;
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('main-dashboard').classList.remove('hidden');
+            document.getElementById('userDisplay').innerHTML = `<i class="fa-solid fa-user-circle mr-1"></i> ACTIVE: ${sessionStorage.getItem('sach4_user').toUpperCase()}`;
+            refreshUI();
+        }
+
+        function logout() { sessionStorage.clear(); location.reload(); }
+
+        function refreshUI() {
+            const fmt = (n) => "KSh " + n.toLocaleString();
+            const stockVal = stock.reduce((a,c) => a + (c.bp * c.qty), 0);
+            const revenue = sales.reduce((a,c) => a + c.total, 0);
+            const profit = sales.reduce((a,c) => a + c.profit, 0);
+            const exAmt = expenses.reduce((a,c) => a + c.amount, 0);
+
+            document.getElementById('dashStockVal').innerText = fmt(stockVal);
+            document.getElementById('dashCashVal').innerText = fmt(revenue);
+            document.getElementById('dashExpenseVal').innerText = fmt(exAmt);
+            document.getElementById('dashProfitVal').innerText = fmt(profit - exAmt);
+
+            document.getElementById('stockTableBody').innerHTML = stock.map((s, i) => `
+                <tr class="hover:bg-slate-50 border-b border-slate-50">
+                    <td class="p-6 font-bold text-slate-800">${s.name}</td>
+                    <td class="p-6 text-center"><span class="bg-slate-100 px-3 py-1 rounded-lg font-black text-xs">${s.qty}</span></td>
+                    <td class="p-6 text-right font-black text-blue-600">${fmt((s.sp - s.bp) * s.qty)}</td>
+                    <td class="p-6 text-center"><button onclick="stock.splice(${i},1);save()" class="text-slate-300 hover:text-red-500"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join('');
+
+            document.getElementById('salesTableBody').innerHTML = sales.slice().reverse().map(s => `
+                <tr class="hover:bg-slate-50 text-xs border-b border-slate-50">
+                    <td class="p-6 text-slate-400">${s.date}</td>
+                    <td class="p-6 font-bold text-slate-800">${s.name} x${s.qty}</td>
+                    <td class="p-6 text-center"><span class="px-2 py-1 bg-blue-50 text-blue-600 font-black rounded text-[9px] uppercase">${s.method}</span></td>
+                    <td class="p-6 text-right font-black text-emerald-600">+${fmt(s.profit)}</td>
+                </tr>`).join('');
+
+            document.getElementById('expenseTableBody').innerHTML = expenses.map((e, i) => `
+                <tr class="hover:bg-slate-50 border-b border-slate-50">
+                    <td class="p-6"><div class="font-bold text-slate-800">${e.desc}</div><div class="text-[9px] font-black uppercase text-red-500">${e.category}</div></td>
+                    <td class="p-6 text-right font-black text-red-500">-${fmt(e.amount)}</td>
+                    <td class="p-6 text-center"><button onclick="expenses.splice(${i},1);save()" class="text-slate-300 hover:text-red-500"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join('');
+
+            document.getElementById('saleItem').innerHTML = stock.filter(s => s.qty > 0).map(s => `<option value="${s.name}">${s.name} (${s.qty} left)</option>`).join('');
+            handleGlobalSearch(); 
+        }
+
+        function handleGlobalSearch() {
+            const query = document.getElementById('globalSearchInput').value.toLowerCase();
+            const tbody = document.getElementById('searchTableBody');
+            let results = [];
+            sales.forEach(s => {
+                if(s.name.toLowerCase().includes(query) || s.method.toLowerCase().includes(query)) {
+                    results.push(`<tr class="bg-emerald-50/30 border-b border-white"><td class="p-6 font-black text-emerald-600 text-[9px]">SALE</td><td class="p-6 text-xs"><b>${s.name}</b><br>${s.date}</td><td class="p-6 text-right font-bold text-emerald-700">+${s.total.toLocaleString()}</td></tr>`);
+                }
+            });
+            expenses.forEach(e => {
+                if(e.desc.toLowerCase().includes(query)) {
+                    results.push(`<tr class="bg-red-50/30 border-b border-white"><td class="p-6 font-black text-red-500 text-[9px]">EXPENSE</td><td class="p-6 text-xs"><b>${e.desc}</b><br>${e.category}</td><td class="p-6 text-right font-bold text-red-600">-${e.amount.toLocaleString()}</td></tr>`);
+                }
+            });
+            tbody.innerHTML = results.join('');
+        }
+
+        function save() {
+            localStorage.setItem('sach4_stock', JSON.stringify(stock));
+            localStorage.setItem('sach4_sales', JSON.stringify(sales));
+            localStorage.setItem('sach4_expenses', JSON.stringify(expenses));
+            refreshUI();
+        }
+
+        function saveStock() {
+            const s = { name: document.getElementById('stName').value, bp: parseFloat(document.getElementById('stBP').value), sp: parseFloat(document.getElementById('stSP').value), qty: parseInt(document.getElementById('stQty').value) };
+            if (s.name && !isNaN(s.qty)) { stock.push(s); save(); toggleModal('stockModal'); showToast("Stock committed"); }
+        }
+
+        function saveExpense() {
+            const e = { category: document.getElementById('exCat').value, desc: document.getElementById('exDesc').value, amount: parseFloat(document.getElementById('exAmt').value) };
+            if (e.desc && !isNaN(e.amount)) { expenses.push(e); save(); toggleModal('expenseModal'); showToast("Expense logged"); }
+        }
+
+        function setMethod(m) {
+            currentMethod = m;
+            document.getElementById('btnCash').className = m === 'Cash' ? 'flex-1 py-3 rounded-lg font-black text-[10px] bg-blue-600 text-white' : 'flex-1 py-3 rounded-lg font-black text-[10px] text-slate-500';
+            document.getElementById('btnMpesa').className = m === 'M-Pesa' ? 'flex-1 py-3 rounded-lg font-black text-[10px] bg-blue-600 text-white' : 'flex-1 py-3 rounded-lg font-black text-[10px] text-slate-500';
+        }
+
+        function addToCart() {
+            const name = document.getElementById('saleItem').value;
+            const qty = parseInt(document.getElementById('saleQty').value);
+            const item = stock.find(s => s.name === name);
+            if (item && qty <= item.qty && qty > 0) {
+                cart.push({ name, qty, total: qty * item.sp, profit: (item.sp - item.bp) * qty });
+                renderCart();
+            } else showToast("Check quantity available", "error");
+        }
+
+        function renderCart() {
+            document.getElementById('cartTotalDisplay').innerText = "KSh " + cart.reduce((a,c) => a + c.total, 0).toLocaleString();
+            document.getElementById('cartItemsList').innerHTML = cart.map(c => `<div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center text-xs font-bold">${c.name} x${c.qty} <span class="text-blue-600">KSh ${c.total.toLocaleString()}</span></div>`).join('');
+        }
+
+        function finalizeSale() {
+            if (cart.length === 0) return;
+            const date = new Date().toLocaleString(), user = sessionStorage.getItem('sach4_user');
+            cart.forEach(c => {
+                sales.push({ ...c, date, user, method: currentMethod });
+                const sIdx = stock.findIndex(s => s.name === c.name);
+                stock[sIdx].qty -= c.qty;
+            });
+            cart = []; save(); toggleModal('saleModal'); showToast("Transaction finalized");
+        }
+
+        function exportToCSV() {
+            let csv = "Type,Date,Item,Total\n";
+            sales.forEach(s => csv += `Sale,${s.date},${s.name},${s.total}\n`);
+            expenses.forEach(e => csv += `Expense,N/A,${e.desc},${e.amount}\n`);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url); a.setAttribute('download', `Sach4_Data.csv`); a.click();
+        }
+
+        function toggleModal(id) { document.getElementById(id).classList.toggle('active'); }
+        function switchTab(t) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active', 'bg-white'));
+            document.getElementById('content-' + t).classList.remove('hidden');
+            document.getElementById('tab-' + t + '-btn').classList.add('active', 'bg-white');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
